@@ -1,0 +1,20 @@
+{
+  "name": "بتلحّق",
+  "short_name": "بتلحّق",
+  "description": "منظّم مواعيدك الدراسية، يوم بيوم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/batlahhaq/",
+  "scope": "/batlahhaq/",
+  "display": "standalone",
+  "background_color": "#040404",
+  "theme_color": "#040404",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
