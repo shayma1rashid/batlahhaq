@@ -11,6 +11,7 @@ export interface Ctx {
   plan: Plan
   go: (s: Screen, opts?: { detailId?: string; addFrom?: 'onboarding' | 'app'; planView?: 'week' | 'month' }) => void
   toast: (text: string, undo?: () => void) => void
+  previewNotif: (kind: 'morning' | 'evening' | 'crunch') => void
   addFrom: 'onboarding' | 'app'
   detailId: string | null
   planView: 'week' | 'month'

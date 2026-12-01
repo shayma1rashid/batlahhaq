@@ -8,7 +8,7 @@ import { HOURS, NotifRows } from './Onboarding'
 type Confirm = null | 'restart' | 'seed' | 'wipe'
 
 export function SettingsScreen() {
-  const { data, update, go } = useApp()
+  const { data, update, go, previewNotif } = useApp()
   const s = data.settings
   const [open, setOpen] = useState<null | 'school' | 'off' | 'days'>(null)
   const [confirm, setConfirm] = useState<Confirm>(null)
@@ -111,6 +111,24 @@ export function SettingsScreen() {
           <button className="btn btn-glass" style={{ height: 52, padding: '0 22px', fontSize: 17, fontWeight: 400, color: '#8E9096' }} onClick={() => setConfirm('wipe')}>
             امسح كل البيانات
           </button>
+        </div>
+      </section>
+
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="label">جرّب التنبيه</div>
+        <div className="muted" style={{ fontSize: 15, marginTop: -4 }}>
+          شوف كيف يوصلك التنبيه.
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {([
+            ['morning', 'تنبيه الصباح'],
+            ['evening', 'تنبيه المساء'],
+            ['crunch', 'تنبيه قبل الزنقة'],
+          ] as const).map(([k, label]) => (
+            <button key={k} className="btn btn-glass" style={{ height: 52, padding: '0 22px', fontSize: 17, fontWeight: 400 }} onClick={() => previewNotif(k)}>
+              {label}
+            </button>
+          ))}
         </div>
       </section>
 

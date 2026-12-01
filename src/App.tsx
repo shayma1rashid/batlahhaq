@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppCtx, type Ctx, type Screen } from './ctx'
-import { fmtMin, toKey } from './lib/dates'
+import { daysWord, fmtMin, toKey } from './lib/dates'
+import { statsOf } from './lib/planner'
 import { useAppData } from './lib/store'
 import { AddAssessment, Limits, Notifs, Ready, Welcome } from './screens/Onboarding'
 import { PlanScreen } from './screens/Plan'
@@ -24,6 +25,8 @@ export default function App() {
   const [planView, setPlanView] = useState<'week' | 'month'>('week')
   const [toastState, setToastState] = useState<{ text: string; undo?: () => void; id: number } | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const [banner, setBanner] = useState<{ title: string; body: string; id: number } | null>(null)
+  const bannerTimer = useRef<number | undefined>(undefined)
 
   const go: Ctx['go'] = useCallback((s, opts) => {
     if (opts?.detailId) setDetailId(opts.detailId)
@@ -66,7 +69,45 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [data.onboarded, data.settings, data.notified, plan, today, update])
 
-  const ctx: Ctx = { data, update, today, plan, go, toast, addFrom, detailId, planView }
+  // Demo: show how a reminder looks (in-app banner, plus a real system notification when allowed).
+  const previewNotif: Ctx['previewNotif'] = useCallback(
+    (kind) => {
+      const open = plan.byDate[today] ?? []
+      const mins = fmtMin(open.reduce((a, i) => a + i.min, 0))
+      const near = data.assessments
+        .map((a) => ({ a, st: statsOf(a, data.settings, data.done, plan, today) }))
+        .filter(({ st }) => !st.finished && !st.past)
+        .sort((x, y) => x.st.daysLeft - y.st.daysLeft)[0]
+      const body =
+        kind === 'morning'
+          ? open.length
+            ? `صباح الخير! عندك ${open.length} مهام اليوم، تقريباً ${mins}.`
+            : 'صباح الخير! عندك ٣ مهام اليوم، تقريباً ساعة ونص.'
+          : kind === 'evening'
+            ? open.length
+              ? `باقي ${open.length} من مهام اليوم. خلّصها أو نعدّلها لك.`
+              : 'باقي مهمتين من مهام اليوم. خلّصها أو نعدّلها لك.'
+            : near
+              ? `${near.a.subject}: باقي ${daysWord(Math.max(1, near.st.daysLeft))} على ${near.a.kind === 'exam' ? 'الاختبار' : 'التسليم'}. يلا نلحّق، تقدر عليها.`
+              : 'كيمياء: باقي ٣ أيام على الاختبار. يلا نلحّق، تقدر عليها.'
+      const title = kind === 'crunch' ? 'قبل الزنقة' : kind === 'morning' ? 'مهام اليوم' : 'تذكير المساء'
+      window.clearTimeout(bannerTimer.current)
+      setBanner({ title, body, id: Date.now() })
+      bannerTimer.current = window.setTimeout(() => setBanner(null), 6000)
+      try {
+        if ('Notification' in window) {
+          const show = () => new Notification(`بتلحّق · ${title}`, { body, icon: `${BASE}icon-192.png` })
+          if (Notification.permission === 'granted') show()
+          else if (Notification.permission === 'default') Notification.requestPermission().then((p) => p === 'granted' && show())
+        }
+      } catch {
+        /* the in-app banner is enough */
+      }
+    },
+    [plan, today, data.assessments, data.settings, data.done],
+  )
+
+  const ctx: Ctx = { data, update, today, plan, go, toast, previewNotif, addFrom, detailId, planView }
   const inApp = ['today', 'subjects', 'detail', 'plan', 'settings'].includes(screen)
   const tab = screen === 'detail' ? 'subjects' : screen
 
@@ -128,6 +169,18 @@ export default function App() {
             </div>
           )}
         </div>
+        {banner && (
+          <div key={banner.id} className="notif" role="status" onClick={() => setBanner(null)}>
+            <img src={`${BASE}icon-192.png`} alt="" />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <b style={{ fontSize: 16 }}>بتلحّق · {banner.title}</b>
+                <span style={{ fontSize: 14, color: '#8E9096' }}>الآن</span>
+              </div>
+              <div style={{ fontSize: 16, lineHeight: 1.5 }}>{banner.body}</div>
+            </div>
+          </div>
+        )}
       </div>
     </AppCtx.Provider>
   )
