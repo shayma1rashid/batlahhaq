@@ -7,6 +7,22 @@ import { HOURS, NotifRows } from './Onboarding'
 
 type Confirm = null | 'restart' | 'seed' | 'wipe'
 
+function Row({ title, value, open, onToggle }: { title: string; value: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      className="card"
+      aria-expanded={open}
+      onClick={onToggle}
+      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', marginBottom: 10, fontSize: 20, width: '100%', textAlign: 'right' }}
+    >
+      <span>{title}</span>
+      <span>
+        {value} {open ? '⌄' : '‹'}
+      </span>
+    </button>
+  )
+}
+
 export function SettingsScreen() {
   const { data, update, go, previewNotif } = useApp()
   const s = data.settings
@@ -16,17 +32,6 @@ export function SettingsScreen() {
   const hoursLabel = (v: number) => (v === 180 ? 'ثلاث ساعات' : HOURS.find((h) => h.value === v)?.label ?? '')
   const daysLabel = s.noStudy.length ? WEEK_ORDER.filter((w) => s.noStudy.includes(w)).map((w) => DAY_NAMES[w]).join('، ') : 'ولا يوم'
 
-  const Row = ({ id, title, value }: { id: 'school' | 'off' | 'days'; title: string; value: string }) => (
-    <button
-      className="card"
-      aria-expanded={open === id}
-      onClick={() => setOpen(open === id ? null : id)}
-      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', marginBottom: 10, fontSize: 20, width: '100%', textAlign: 'right' }}
-    >
-      <span>{title}</span>
-      <span>{value} {open === id ? '⌄' : '‹'}</span>
-    </button>
-  )
 
   const confirmText: Record<Exclude<Confirm, null>, [string, string, string, () => void]> = {
     restart: ['تبدأ الخطة من جديد؟', 'بنصفّر اللي خلّصته ونرتّب الخطة من اليوم. تقييماتك تبقى.', 'إيه، ابدأ من جديد', () => update((d) => ({ ...d, done: {}, planLog: {} }))],
@@ -44,19 +49,19 @@ export function SettingsScreen() {
         <div className="label" style={{ paddingBottom: 8 }}>
           حدّ المذاكرة
         </div>
-        <Row id="school" title="يوم الدوام" value={hoursLabel(s.schoolMin)} />
+        <Row title="يوم الدوام" value={hoursLabel(s.schoolMin)} open={open === 'school'} onToggle={() => setOpen(open === 'school' ? null : 'school')} />
         {open === 'school' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
             {HOURS.map((h) => <Choice key={h.value} height={52} label={h.label} picked={s.schoolMin === h.value} onClick={() => set({ schoolMin: h.value })} />)}
           </div>
         )}
-        <Row id="off" title="يوم الإجازة" value={hoursLabel(s.offMin)} />
+        <Row title="يوم الإجازة" value={hoursLabel(s.offMin)} open={open === 'off'} onToggle={() => setOpen(open === 'off' ? null : 'off')} />
         {open === 'off' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
             {HOURS.map((h) => <Choice key={h.value} height={52} label={h.label} picked={s.offMin === h.value} onClick={() => set({ offMin: h.value })} />)}
           </div>
         )}
-        <Row id="days" title="أيام ما تذاكر فيها" value={daysLabel} />
+        <Row title="أيام ما تذاكر فيها" value={daysLabel} open={open === 'days'} onToggle={() => setOpen(open === 'days' ? null : 'days')} />
         {open === 'days' && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
             {WEEK_ORDER.map((w) => {
